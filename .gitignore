@@ -1,1 +1,4 @@
 .idea/
+.venv/
+*.txt
+__pycache__/
