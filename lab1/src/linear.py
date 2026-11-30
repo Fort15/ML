@@ -32,10 +32,10 @@ class MinMax:
 
 
 class MyLinearRegression:
-    def __init__(self, method='analytic', alpha=0, lr=None,
+    def __init__(self, method='analytic', lr=None,
                  n_iter=6000, epochs=70, seed=42,
                  l1=0, l2=0, lp=0, p=2):
-        self.method, self.alpha = method, alpha
+        self.method = method
         self.lr, self.n_iter, self.epochs = lr, n_iter, epochs
         self.seed = seed
         self.l1, self.l2, self.lp, self.p = l1, l2, lp, p
@@ -45,7 +45,7 @@ class MyLinearRegression:
         y = np.asarray(y, dtype=float)
         if X.ndim != 2 or y.shape != (len(X),):
             raise ValueError('Проверить форму X и y')
-        if min(self.alpha, self.l1, self.l2, self.lp) < 0 or self.p < 1:
+        if min(self.l1, self.l2, self.lp) < 0 or self.p < 1:
             raise ValueError('Штрафы >= 0, степень p >= 1')
 
         n, d = X.shape
@@ -58,7 +58,7 @@ class MyLinearRegression:
             if l1_total or (self.lp and self.p != 2):
                 raise ValueError('Для L1 и Lp (p != 2) используйте method="gd"')
 
-            ridge = self.alpha + n * l2_total
+            ridge = n * l2_total
             if ridge > 0:
                 penalty = np.diag(np.r_[0., np.ones(d)])
                 w = np.linalg.solve(A.T @ A + ridge * penalty, A.T @ y)
@@ -71,13 +71,11 @@ class MyLinearRegression:
             for i in range(self.n_iter):
                 error = A @ w - y
                 grad = A.T @ error / n
-                grad[1:] += (self.alpha/n + l2_total) * w[1:]
+                grad[1:] += l1_total * np.sign(w[1:])
+                grad[1:] += l2_total * w[1:]
                 if self.lp and self.p not in (1, 2):
                     grad[1:] += self.lp*self.p * np.sign(w[1:]) * np.abs(w[1:])**(self.p-1)
                 next_w = w - rate * grad
-                if l1_total:
-                    v = next_w[1:]
-                    next_w[1:] = np.sign(v) * np.maximum(np.abs(v) - rate*l1_total, 0)
                 if i % 100 == 0:
                     self.history_.append((i, float(np.mean(error**2))))
                 if np.max(np.abs(next_w - w)) < 1e-9:
@@ -96,13 +94,11 @@ class MyLinearRegression:
                 for i in rng.permutation(n):
                     error = A[i] @ w - y[i]
                     grad = error * A[i]
-                    grad[1:] += (self.alpha/n + l2_total) * w[1:]
+                    grad[1:] += l1_total * np.sign(w[1:])
+                    grad[1:] += l2_total * w[1:]
                     if self.lp and self.p not in (1, 2):
                         grad[1:] += self.lp*self.p * np.sign(w[1:]) * np.abs(w[1:])**(self.p-1)
                     w -= rate * grad
-                    if l1_total:
-                        v = w[1:]
-                        w[1:] = np.sign(v) * np.maximum(np.abs(v) - rate*l1_total, 0)
                     if epoch >= 10:
                         avg += w
                         count += 1

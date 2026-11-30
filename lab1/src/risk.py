@@ -67,13 +67,13 @@ class RiskRegressor:
             v = high * base
             lift = (v @ (y - base)) / (v @ v + 1e-10)
 
-        gate = MyLinearRegression(alpha=self.ridge_alpha).fit(Z, high)
+        gate = MyLinearRegression(l2=self.ridge_alpha / len(Z)).fit(Z, high)
         for _ in range(3):
             p = gate.predict(Z)
             uncertain = (p > 0.1) & (p < 0.9)
             if uncertain.sum() < 100:
                 break
-            gate = MyLinearRegression(alpha=self.ridge_alpha).fit(Z[uncertain],high[uncertain])
+            gate = MyLinearRegression(l2=self.ridge_alpha / uncertain.sum()).fit(Z[uncertain], high[uncertain])
 
         self.weights_, self.lift_, self.gate_ = w, float(lift), gate
         return self
